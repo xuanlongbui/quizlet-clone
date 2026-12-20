@@ -8,6 +8,16 @@ createJiti(fileURLToPath(import.meta.url))("./src/env");
 const config = {
   reactStrictMode: true,
 
+  /** Docker builds a self-contained server (see Dockerfile) */
+  ...(process.env.NEXT_OUTPUT === "standalone"
+    ? {
+        output: "standalone",
+        experimental: {
+          outputFileTracingRoot: fileURLToPath(new URL("../../", import.meta.url)),
+        },
+      }
+    : {}),
+
   /** Enables hot reloading for local packages without a build step */
   transpilePackages: [
     "@acme/api",

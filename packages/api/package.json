@@ -23,6 +23,7 @@
     "@acme/db": "workspace:*",
     "@acme/validators": "workspace:*",
     "@trpc/server": "catalog:",
+    "slugify": "^1.6.6",
     "superjson": "2.2.2",
     "zod": "catalog:"
   },

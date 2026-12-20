@@ -10,9 +10,15 @@ if (!process.env.POSTGRES_URL) {
   throw new Error("Missing process.env.POSTGRES_URL");
 }
 
-// Local Postgres: route the driver through scripts/ws-proxy.mjs
-if (["localhost", "127.0.0.1"].includes(new URL(process.env.POSTGRES_URL).hostname)) {
-  neonConfig.wsProxy = (host, port) => `${host}:5433/v1?address=${host}:${port}`;
+// Local Postgres: route the driver through scripts/ws-proxy.mjs.
+// POSTGRES_WS_PROXY (e.g. "ws-proxy:5433" in Docker) overrides the proxy address.
+const wsProxy = process.env.POSTGRES_WS_PROXY;
+if (
+  wsProxy ||
+  ["localhost", "127.0.0.1"].includes(new URL(process.env.POSTGRES_URL).hostname)
+) {
+  neonConfig.wsProxy = (host, port) =>
+    `${wsProxy ?? `${host}:5433`}/v1?address=${host}:${port}`;
   neonConfig.useSecureWebSocket = false;
   neonConfig.pipelineTLS = false;
   neonConfig.pipelineConnect = false;

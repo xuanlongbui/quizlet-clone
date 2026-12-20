@@ -44,3 +44,14 @@ Quizlet Clone is free version of <a href="https://quizlet.com/">Quizlet</a> with
 - React Hook Form
 - Zod
 - Framer Motion
+
+## Run with Docker
+
+```bash
+docker compose up -d --build   # http://localhost:3000
+docker compose logs -f web     # view logs
+docker compose down            # stop (add -v to delete DB data)
+```
+
+Services: `postgres` (data in the `db_data` volume), `ws-proxy` (lets the Neon driver talk to plain Postgres), `migrate` (runs `drizzle-kit push` and then exits), `web` (Next.js).
+With no `.env`, the app runs offline with a "Sign In (offline)" button (`AUTH_DEV_LOGIN=true`). To use real OAuth/S3, put the variables in `.env` (see `docker-compose.yml`). The `NEXT_PUBLIC_S3_*` variables are baked in at build time, so changing them requires `--build`.
