@@ -2,7 +2,14 @@ import { z } from "zod";
 
 import type { RouterOutputs } from "@acme/api";
 import { Button } from "@acme/ui/button";
-import { Form, FormField, useFieldArray, useForm } from "@acme/ui/form";
+import {
+  Form,
+  FormField,
+  FormItem,
+  FormMessage,
+  useFieldArray,
+  useForm,
+} from "@acme/ui/form";
 
 import type { Answers } from "./test-mode";
 import MultipleChoiceCard from "../shared/multiple-choice-card";
@@ -14,7 +21,7 @@ const flashcard = z.object({
   term: z.string(),
   definition: z.string(),
   studySetId: z.string(),
-  userAnswer: z.string().min(1),
+  userAnswer: z.string().min(1, "Please answer this question"),
   position: z.number(),
 });
 
@@ -60,10 +67,26 @@ const TestForm = ({ test, onSubmit }: TestFormProps) => {
     name: "written",
   });
 
+  const errorCount = Object.values(form.formState.errors).reduce(
+    (acc, group) =>
+      acc + (Array.isArray(group) ? group.filter(Boolean).length : 0),
+    0,
+  );
+
+  // Radio inputs are hidden, so react-hook-form cannot focus them.
+  // Scroll to the first unanswered question instead.
+  const onInvalid = () => {
+    requestAnimationFrame(() => {
+      document
+        .querySelector("[data-invalid='true']")
+        ?.scrollIntoView({ behavior: "smooth", block: "center" });
+    });
+  };
+
   return (
     <Form {...form}>
       <form
-        onSubmit={form.handleSubmit(onSubmit, console.log)}
+        onSubmit={form.handleSubmit(onSubmit, onInvalid)}
         className="space-y-8"
       >
         {trueOrFalse.map(({ term, answer, id }, index) => (
@@ -71,13 +94,16 @@ const TestForm = ({ test, onSubmit }: TestFormProps) => {
             key={id}
             control={form.control}
             name={`trueOrFalse.${index}.userAnswer`}
-            render={({ field }) => (
-              <TrueFalseCard
-                term={term}
-                answer={answer}
-                index={index}
-                {...field}
-              />
+            render={({ field, fieldState }) => (
+              <FormItem data-invalid={!!fieldState.error}>
+                <TrueFalseCard
+                  term={term}
+                  answer={answer}
+                  index={index}
+                  {...field}
+                />
+                <FormMessage />
+              </FormItem>
             )}
           />
         ))}
@@ -86,13 +112,16 @@ const TestForm = ({ test, onSubmit }: TestFormProps) => {
             key={id}
             control={form.control}
             name={`multipleChoice.${index}.userAnswer`}
-            render={({ field }) => (
-              <MultipleChoiceCard
-                term={term}
-                index={index}
-                answers={answers}
-                {...field}
-              />
+            render={({ field, fieldState }) => (
+              <FormItem data-invalid={!!fieldState.error}>
+                <MultipleChoiceCard
+                  term={term}
+                  index={index}
+                  answers={answers}
+                  {...field}
+                />
+                <FormMessage />
+              </FormItem>
             )}
           />
         ))}
@@ -101,11 +130,20 @@ const TestForm = ({ test, onSubmit }: TestFormProps) => {
             key={id}
             control={form.control}
             name={`written.${index}.userAnswer`}
-            render={({ field }) => (
-              <WrittenCard key={id} term={term} {...field} />
+            render={({ field, fieldState }) => (
+              <FormItem data-invalid={!!fieldState.error}>
+                <WrittenCard term={term} {...field} />
+                <FormMessage />
+              </FormItem>
             )}
           />
         ))}
+        {errorCount > 0 && (
+          <p className="text-sm font-medium text-destructive">
+            You have {errorCount} unanswered question
+            {errorCount > 1 ? "s" : ""}.
+          </p>
+        )}
         <Button type="submit">Submit</Button>
       </form>
     </Form>

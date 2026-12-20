@@ -37,6 +37,8 @@ const getStarredFlashcards = async (ctx: TRPCContext, studySetId: string) => {
   return [];
 };
 
+const TEST_QUESTION_COUNT = 20;
+
 const generateMultipleChoiceCards = (
   flashcards: SelectFlashcard[],
   pool: SelectFlashcard[],
@@ -248,14 +250,20 @@ export const studySetRouter = {
     .query(async ({ input, ctx }) => {
       const flashcards = await getStudySetFlashcardsQuery(ctx.db, input.id);
 
-      const copy = [...flashcards];
+      // Pick up to TEST_QUESTION_COUNT random cards (Fisher-Yates shuffle)
+      const shuffled = [...flashcards];
+      for (let i = shuffled.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [shuffled[i], shuffled[j]] = [shuffled[j]!, shuffled[i]!];
+      }
+      const copy = shuffled.slice(0, TEST_QUESTION_COUNT);
 
       // multipleChoice should be 10% and minimum 1
       // write should be 10% and minimum 1
       // tureFalse should be the rest
       // f.e we have 4 cards, then multipleChoice - 1, write - 1, trueFalse - 2
 
-      const tenPercent = Math.floor(0.1 * flashcards.length);
+      const tenPercent = Math.floor(0.1 * copy.length);
       const count = tenPercent < 1 ? 1 : tenPercent;
 
       // RANDOMIZING QUESTIONS

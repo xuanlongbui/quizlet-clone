@@ -25,7 +25,11 @@ export interface Answers {
 
 const TestMode = () => {
   const { id }: { id: string } = useParams();
-  const [test] = api.studySet.testCards.useSuspenseQuery({ id });
+  const [test, testQuery] = api.studySet.testCards.useSuspenseQuery(
+    { id },
+    // Keep the same random questions while the user is answering
+    { refetchOnWindowFocus: false, refetchOnReconnect: false },
+  );
   const router = useRouter();
   const [answer, setAnswer] = useState<Answers | undefined>();
   const [hard, setHard] = useState<number>(0);
@@ -68,6 +72,8 @@ const TestMode = () => {
   const takeNewTest = () => {
     setAnswer(undefined);
     setHard(0);
+    // Fetch another random set of questions
+    void testQuery.refetch();
   };
 
   const backToStudySet = () => {
@@ -98,7 +104,13 @@ const TestMode = () => {
     );
   }
 
-  return <TestForm test={test} onSubmit={onSubmit} />;
+  return (
+    <TestForm
+      key={testQuery.dataUpdatedAt}
+      test={test}
+      onSubmit={onSubmit}
+    />
+  );
 };
 
 export default TestMode;
